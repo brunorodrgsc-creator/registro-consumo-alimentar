@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registro Mensal de Consumo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#94a3b8; --glass: rgba(255,255,255,0.03);
+      --success:#10b981; --danger:#ef4444;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071020 0%, #081429 100%);color:#e6eef6}
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:1.25rem;margin:0}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,.6)}
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:16px;margin-top:16px}
+    .form-row{display:flex;gap:8px;align-items:center}
+    label{font-size:0.85rem;color:var(--muted)}
+    input[type=text], input[type=number], select, input[type=date]{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:inherit;width:100%}
+    button{background:var(--accent);border:none;color:#022;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .list{max-height:360px;overflow:auto;padding:8px;display:grid;gap:8px}
+    .food-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent)}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.92rem}
+    .totals{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .small-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:10px;min-width:140px}
+    footer{margin-top:18px;display:flex;gap:8px;align-items:center}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.container{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Registro Mensal — Alimentos & Limpeza</h1>
+        <div style="color:var(--muted);font-size:0.9rem;margin-top:6px">Regista quantidades, preços e categorias. Exporta, importa e gera gráfico do mês selecionado.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="monthSelect" class="card" style="padding:8px;border-radius:10px"></select>
+        <button id="clearBtn" class="ghost card">Limpar mês</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0">Adicionar entrada</h3>
+        <div style="display:flex;gap:12px;flex-direction:column;margin-top:10px">
+          <div class="form-row">
+            <div style="flex:1">
+              <label>Produto</label>
+              <select id="foodSelect"></select>
+            </div>
+            <div style="width:110px">
+              <label>Quantidade</label>
+              <input id="qtyInput" type="number" min="0" step="0.01" value="0.5">
+            </div>
+            <div style="width:110px">
+              <label>Unidade</label>
+              <select id="unitInput">
+                <option value="kg">KG</option>
+                <option value="l">LT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div style="width:110px">
+              <label>Preço (€)</label>
+              <input id="priceInput" type="number" min="0" step="0.01" value="0">
+            </div>
+            <div style="flex:1">
+              <label>Categoria</label>
+              <select id="categoryInput">
+                <option value="Alimento">Alimento</option>
+                <option value="Limpeza">Limpeza</option>
+              </select>
+            </div>
+            <div style="flex:1">
+              <label>Data</label>
+              <input id="dateInput" type="date">
+            </div>
+            <div style="width:140px;display:flex;align-items:flex-end">
+              <button id="addBtn">Adicionar</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+            <input id="customFoodInput" type="text" placeholder="Adicionar produto personalizado">
+            <button id="addCustomFood" class="ghost">Adicionar</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:8px 0">
+
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="color:var(--muted)">Produtos rápidos</div>
+            <div style="display:flex;gap:6px">
+              <button id="exportCsv" class="ghost">Exportar CSV</button>
+              <button id="exportJson" class="ghost">Exportar JSON</button>
+              <label class="ghost" style="padding:6px;border-radius:8px;cursor:pointer">
+                Importar JSON <input id="importFile" type="file" accept="application/json" style="display:none">
+              </label>
+            </div>
+          </div>
+
+          <div class="list" id="quickFoods"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">Resumo do mês</h3>
+          <div class="totals" id="summaryCards"></div>
+          <canvas id="barChart" style="width:100%;height:220px;margin-top:10px"></canvas>
+          <div class="totals" id="expenseSummary"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3 style="margin-top:0">Entradas</h3>
+          <div style="overflow:auto;max-height:260px">
+            <table id="entriesTable">
+              <thead><tr><th>Data</th><th>Produto</th><th>Qtd</th><th>Unid</th><th>Preço (€)</th><th>Categoria</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div style="color:var(--muted);font-size:0.9rem">Salvamento automático no teu navegador (LocalStorage). Exporta/importa para mover entre dispositivos.</div>
+      <div style="margin-left:auto" class="controls">
+        <button id="clearAll" class="ghost">Apagar tudo</button>
+        <button id="loadSample" class="ghost">Carregar exemplo</button>
+        <button id="helpBtn" class="ghost">Ajuda</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // --- configuração inicial ---
+    const defaultFoods = [
+      'Arroz','Feijão','Leite','Óleo','Açúcar','Farinha','Carne','Frango','Café','Batata','Cebola','Tomate','Frutas','Verduras','Queijo','Iogurte','Massa','Sal','Manteiga','Suco',
+      'Detergente','Sabão em pó','Água sanitária','Esponja','Amaciante','Desinfetante'
+    ];
+
+    const STORAGE_KEY = 'consumo_produtos_v2';
+    let data = loadData();
+
+    function ymFromDate(d) {
+      const dt = new Date(d);
+      return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0');
+    }
+    function todayISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+
+    // --- DOM refs ---
+    const foodSelect = document.getElementById('foodSelect');
+    const monthSelect = document.getElementById('monthSelect');
+    const qtyInput = document.getElementById('qtyInput');
+    const unitInput = document.getElementById('unitInput');
+    const dateInput = document.getElementById('dateInput');
+    const priceInput = document.getElementById('priceInput');
+    const categoryInput = document.getElementById('categoryInput');
+    const addBtn = document.getElementById('addBtn');
+    const addCustomFood = document.getElementById('addCustomFood');
+    const customFoodInput = document.getElementById('customFoodInput');
+    const quickFoods = document.getElementById('quickFoods');
+    const entriesTable = document.querySelector('#entriesTable tbody');
+    const summaryCards = document.getElementById('summaryCards');
+    const expenseSummary = document.getElementById('expenseSummary');
+    const clearBtn = document.getElementById('clearBtn');
+    const clearAll = document.getElementById('clearAll');
+    const exportCsv = document.getElementById('exportCsv');
+    const exportJson = document.getElementById('exportJson');
+    const importFile = document.getElementById('importFile');
+    const helpBtn = document.getElementById('helpBtn');
+    const loadSample = document.getElementById('loadSample');
+
+    dateInput.value = todayISO();
+
+    // --- populadores ---
+    function populateFoods(){
+      foodSelect.innerHTML = '';
+      const all = Array.from(new Set([...defaultFoods, ...(data.foods||[])]));
+      all.sort((a,b)=>a.localeCompare(b,'pt'));
+      all.forEach(f=>{
+        const opt = document.createElement('option'); opt.value = f; opt.textContent = f; foodSelect.appendChild(opt);
+      });
+
+      quickFoods.innerHTML = '';
+      all.slice(0,12).forEach(f=>{
+        const el = document.createElement('div'); el.className = 'food-item';
+        el.innerHTML = `<div>${f}</div><div style="display:flex;gap:6px"><button class='ghost' data-food='${f}'>+0.1</button><button class='ghost' data-food-add='${f}'>+0.5</button></div>`;
+        quickFoods.appendChild(el);
+      });
+    }
+
+    function populateMonthSelect(){
+      const months = new Set();
+      const now = new Date();
+      for(let i=-6;i<=6;i++){
+        const d = new Date(now.getFullYear(), now.getMonth()+i, 1);
+        months.add(d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'));
+      }
+      (data.entries||[]).forEach(e=>months.add(ymFromDate(e.date)));
+      const arr = Array.from(months).sort().reverse();
+      monthSelect.innerHTML = '';
+      arr.forEach(m=>{
+        const [y,mo] = m.split('-');
+        const opt = document.createElement('option'); opt.value = m; opt.textContent = new Date(y,mo-1,1).toLocaleString('pt-PT',{month:'long',year:'numeric'});
+        monthSelect.appendChild(opt);
+      });
+      const cur = ymFromDate(todayISO());
+      if(Array.from(monthSelect.options).some(o=>o.value===cur)) monthSelect.value = cur;
+    }
+
+    // --- render ---
+    let chartInstance = null;
+    function render(){
+      populateMonthSelect();
+      populateFoods();
+
+      const selectedMonth = monthSelect.value || ymFromDate(todayISO());
+      const entries = (data.entries||[]).filter(e=>ymFromDate(e.date)===selectedMonth).sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+      // tabela
+      entriesTable.innerHTML = '';
+      entries.forEach((e,idx)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${e.date}</td><td>${e.food}</td><td>${Number(e.qty).toFixed(2)}</td><td>${e.unit.toUpperCase()}</td><td>${Number(e.price||0).toFixed(2)}</td><td>${e.category||'Alimento'}</td><td><button data-idx='${idx}' class='ghost'>Apagar</button></td>`;
+        entriesTable.appendChild(tr);
+      });
+
+      // sumarizar
+      const totals = {};
+      let totalExpenses = 0;
+      const categoryExpenses = {};
+
+      entries.forEach(e=>{
+        const key = e.food;
+        totals[key] = totals[key] || {kg:0,l:0,price:0};
+        if(e.unit==='kg') totals[key].kg += Number(e.qty); else totals[key].l += Number(e.qty);
+        totals[key].price += Number(e.price||0);
+        totalExpenses += Number(e.price||0);
+        const cat = e.category || 'Alimento';
+        categoryExpenses[cat] = (categoryExpenses[cat]||0) + Number(e.price||0);
+      });
+
+      summaryCards.innerHTML = '';
+      const labels = [];
+      const values = [];
+      Object.keys(totals).sort((a,b)=> (totals[b].kg+totals[b].l) - (totals[a].kg+totals[a].l)).forEach(k=>{
+        labels.push(k);
+        values.push(Number((totals[k].kg + totals[k].l).toFixed(2)));
+        const c = document.createElement('div'); c.className = 'small-card';
+        c.innerHTML = `<div style='font-weight:700'>${k}</div><div style='color:var(--muted);font-size:0.9rem;margin-top:6px'>${totals[k].kg.toFixed(2)} KG · ${totals[k].l.toFixed(2)} LT<br>€ ${totals[k].price.toFixed(2)}</div>`;
+        summaryCards.appendChild(c);
+      });
+
+      // gráfico (proteção se não existir o canvas)
+      try{
+        const canvas = document.getElementById('barChart');
+        if(canvas && canvas.getContext){
+          const ctx = canvas.getContext('2d');
+          if(chartInstance) chartInstance.destroy();
+          chartInstance = new Chart(ctx,{
+            type: 'bar',
+            data: { labels: labels, datasets: [{ label: 'Total (KG+LT)', data: values }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+          });
+        }
+      }catch(err){ console.warn('Erro ao desenhar gráfico', err); }
+
+      // despesas por categoria
+      expenseSummary.innerHTML = '';
+      Object.keys(categoryExpenses).forEach(cat=>{
+        const el = document.createElement('div'); el.className = 'small-card';
+        el.innerHTML = `<div style='font-weight:700'>${cat}</div><div style='color:var(--muted);font-size:0.9rem;margin-top:6px'>€ ${categoryExpenses[cat].toFixed(2)}</div>`;
+        expenseSummary.appendChild(el);
+      });
+      const totalEl = document.createElement('div'); totalEl.className = 'small-card';
+      totalEl.innerHTML = `<div style='font-weight:700'>Total despesas</div><div style='color:var(--muted);font-size:0.9rem;margin-top:6px'>€ ${totalExpenses.toFixed(2)}</div>`;
+      expenseSummary.appendChild(totalEl);
+
+      // handler apagar
+      entriesTable.querySelectorAll('button[data-idx]').forEach(btn=>btn.addEventListener('click',()=>{
+        const idx = Number(btn.dataset.idx);
+        const allEntries = data.entries || [];
+        const filtered = allEntries.filter(e=>ymFromDate(e.date)===selectedMonth);
+        const target = filtered[idx];
+        const realIndex = allEntries.findIndex(x=>x===target);
+        if(realIndex>-1){ allEntries.splice(realIndex,1); saveData(); render(); }
+      }));
+    }
+
+    // --- adicionar entrada ---
+    addBtn.addEventListener('click', ()=>{
+      const food = (foodSelect.value || '').trim();
+      const qty = parseFloat(qtyInput.value) || 0;
+      const unit = unitInput.value || 'kg';
+      const date = dateInput.value;
+      const price = parseFloat(priceInput.value) || 0;
+      const category = categoryInput.value || 'Alimento';
+      if(!food || qty <= 0 || !date){ alert('Preenche produto, quantidade (>0) e data.'); return; }
+      data.entries = data.entries || [];
+      data.entries.push({ food, qty, unit, date, price, category });
+      data.foods = data.foods || [];
+      if(!data.foods.includes(food)) data.foods.push(food);
+      saveData(); render();
+    });
+
+    // --- quick buttons ---
+    quickFoods.addEventListener('click', (ev)=>{
+      const btn = ev.target.closest('button');
+      if(!btn) return;
+      const f = btn.dataset.food || btn.dataset.foodAdd;
+      if(!f) return;
+      const qty = btn.dataset.foodAdd ? 0.5 : 0.1;
+      const unit = 'kg';
+      const price = 0;
+      const date = todayISO();
+      const category = defaultFoods.some(x=>x.toLowerCase()===f.toLowerCase()) && f.toLowerCase().includes('deterg') ? 'Limpeza' : 'Alimento';
+      data.entries = data.entries || [];
+      data.entries.push({ food: f, qty, unit, date, price, category });
+      data.foods = data.foods || [];
+      if(!data.foods.includes(f)) data.foods.push(f);
+      saveData(); render();
+    });
+
+    // --- adicionar produto personalizado ---
+    addCustomFood.addEventListener('click', ()=>{
+      const v = (customFoodInput.value || '').trim();
+      if(!v) return;
+      data.foods = data.foods || [];
+      if(!data.foods.includes(v)) data.foods.push(v);
+      customFoodInput.value = '';
+      saveData(); populateFoods();
+    });
+
+    // --- export / import ---
+    exportJson.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'consumo_produtos.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    exportCsv.addEventListener('click', ()=>{
+      // nota: ponto crítico — garantir ponto-e-vírgula para evitar ASI bug quando a linha seguinte começa com '('
+      const lines = [['date','product','qty','unit','price','category']];
+      (data.entries||[]).forEach(e=> lines.push([e.date, e.food, e.qty, e.unit, e.price, e.category]));
+      const csv = lines.map(r=> r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'consumo_produtos.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    importFile.addEventListener('change', async (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const txt = await f.text();
+      try{
+        const obj = JSON.parse(txt);
+        if(obj && Array.isArray(obj.entries)){
+          data = obj;
+          saveData(); render(); alert('Importado com sucesso!');
+        } else {
+          alert('Ficheiro inválido: não contém campo "entries" com array');
+        }
+      }catch(err){ alert('Ficheiro inválido: JSON malformado'); }
+      importFile.value = '';
+    });
+
+    // --- limpar mês / limpar tudo ---
+    clearBtn.addEventListener('click', ()=>{
+      if(!confirm('Apagar entradas do mês selecionado?')) return;
+      const sel = monthSelect.value;
+      data.entries = (data.entries||[]).filter(e=> ymFromDate(e.date) !== sel );
+      saveData(); render();
+    });
+
+    clearAll.addEventListener('click', ()=>{
+      if(!confirm('Apagar TODOS os dados guardados neste navegador?')) return;
+      data = { entries: [], foods: [] };
+      saveData(); render();
+    });
+
+    monthSelect.addEventListener('change', render);
+
+    helpBtn.addEventListener('click', ()=>{
+      alert('Como usar:\n- Seleciona um produto, indica quantidade (KG ou LT), preço e data.\n- O resumo e gráfico mostram totais do mês selecionado.\n- Exporta para JSON/CSV para mover para outro dispositivo.\n- Importa JSON para restaurar/exportar.\n- Os dados são salvos no teu navegador (LocalStorage).\n\nDica: usa "Carregar exemplo" para testar funcionalidades sem perder os teus dados.');
+    });
+
+    // --- carregar dados de exemplo (test case) ---
+    loadSample.addEventListener('click', ()=>{
+      if(!confirm('Carregar dados de exemplo (substitui temporariamente os dados atuais)?')) return;
+      data = {
+        foods: ['Arroz','Feijão','Detergente'],
+        entries: [
+          { date: todayISO(), food: 'Arroz', qty: 1.0, unit: 'kg', price: 1.50, category: 'Alimento' },
+          { date: todayISO(), food: 'Feijão', qty: 0.5, unit: 'kg', price: 0.80, category: 'Alimento' },
+          { date: todayISO(), food: 'Detergente', qty: 1.0, unit: 'kg', price: 2.30, category: 'Limpeza' }
+        ]
+      };
+      saveData(); render();
+    });
+
+    // --- armazenamento ---
+    function saveData(){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+      catch(e){ console.warn('Não foi possível salvar dados no localStorage', e); }
+    }
+    function loadData(){
+      try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) return JSON.parse(raw); else return { entries: [], foods: [] }; }
+      catch(e){ return { entries: [], foods: [] }; }
+    }
+
+    // --- inicialização ---
+    render();
+  </script>
+</body>
+</html>
